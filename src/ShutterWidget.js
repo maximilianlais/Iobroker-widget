@@ -93,7 +93,10 @@ const styles = `
     border: 1px solid var(--shutter-divider);
     border-radius: 8px;
     background: var(--shutter-window);
+    touch-action: none;
+    cursor: crosshair;
 }
+.shutter-dialog__window:focus-visible { outline: 2px solid var(--shutter-accent); outline-offset: 2px; }
 .shutter-dialog__curtain {
     position: absolute;
     inset: 0 0 auto;
@@ -129,6 +132,7 @@ export default class ShutterWidget extends window.visRxWidget {
         super(props);
         this.pressTimer = null;
         this.longPressTriggered = false;
+        this.positionPointerId = null;
         this.handleDialogKeyDown = this.handleDialogKeyDown.bind(this);
     }
 
@@ -178,6 +182,19 @@ export default class ShutterWidget extends window.visRxWidget {
     componentDidMount() {
         super.componentDidMount();
         document.addEventListener('keydown', this.handleDialogKeyDown);
+    }
+
+    componentDidUpdate(prevProps, prevState) {
+        super.componentDidUpdate?.(prevProps, prevState);
+        const valueId = this.state.rxData?.actualId || this.state.rxData?.positionId;
+        const key = valueId ? `${valueId}.val` : null;
+        if (
+            key &&
+            this.state.dialogPosition !== null &&
+            prevState.values?.[key]?.val !== this.state.values?.[key]?.val
+        ) {
+            this.setState({ dialogPosition: null });
+        }
     }
 
     componentWillUnmount() {
@@ -232,7 +249,79 @@ export default class ShutterWidget extends window.visRxWidget {
     }
 
     closeDialog() {
-        this.setState({ dialogOpen: false }, () => this.triggerElement?.focus());
+        this.positionPointerId = null;
+        this.setState({ dialogOpen: false, dialogPosition: null }, () => this.triggerElement?.focus());
+    }
+
+    getPositionFromPointer(event, element, min, max, inverted) {
+        const bounds = element.getBoundingClientRect();
+        if (!bounds.height) return min;
+        const closedFraction = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+        const openFraction = 1 - closedFraction;
+        const valueFraction = inverted ? 1 - openFraction : openFraction;
+        return min + valueFraction * (max - min);
+    }
+
+    handlePositionPointerDown(event, data) {
+        if (this.props.editMode || !data.positionId) return;
+        event.preventDefault();
+        this.positionPointerId = event.pointerId;
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        const min = Number.isFinite(Number(data.min)) ? Number(data.min) : 0;
+        const max = Number.isFinite(Number(data.max)) && Number(data.max) !== min ? Number(data.max) : 100;
+        const inverted = data.inverted === true || data.inverted === 'true';
+        this.setState({
+            dialogPosition: this.getPositionFromPointer(event, event.currentTarget, min, max, inverted),
+        });
+    }
+
+    handlePositionPointerMove(event, data) {
+        if (this.positionPointerId !== event.pointerId) return;
+        const min = Number.isFinite(Number(data.min)) ? Number(data.min) : 0;
+        const max = Number.isFinite(Number(data.max)) && Number(data.max) !== min ? Number(data.max) : 100;
+        const inverted = data.inverted === true || data.inverted === 'true';
+        this.setState({
+            dialogPosition: this.getPositionFromPointer(event, event.currentTarget, min, max, inverted),
+        });
+    }
+
+    async sendPosition(id, value) {
+        if (!id || this.props.editMode || !Number.isFinite(value)) return;
+        try {
+            await this.props.context.socket.setState(id, value);
+        } catch (error) {
+            console.error('Shutter position command failed:', error);
+        }
+    }
+
+    handlePositionPointerUp(event, data) {
+        if (this.positionPointerId !== event.pointerId) return;
+        this.positionPointerId = null;
+        const min = Number.isFinite(Number(data.min)) ? Number(data.min) : 0;
+        const max = Number.isFinite(Number(data.max)) && Number(data.max) !== min ? Number(data.max) : 100;
+        const inverted = data.inverted === true || data.inverted === 'true';
+        const position = this.getPositionFromPointer(event, event.currentTarget, min, max, inverted);
+        this.setState({ dialogPosition: position });
+        void this.sendPosition(data.positionId, position);
+    }
+
+    handlePositionKeyDown(event, data) {
+        if (this.props.editMode || !data.positionId) return;
+        const min = Number.isFinite(Number(data.min)) ? Number(data.min) : 0;
+        const max = Number.isFinite(Number(data.max)) && Number(data.max) !== min ? Number(data.max) : 100;
+        const valueId = data.actualId || data.positionId;
+        const current = Number(this.state.dialogPosition ?? this.state.values?.[`${valueId}.val`]);
+        const value = Number.isFinite(current) ? current : min;
+        const step = Math.abs(max - min) / 100 || 1;
+        let next;
+        if (event.key === 'ArrowUp' || event.key === 'ArrowRight') next = Math.min(max, value + step);
+        else if (event.key === 'ArrowDown' || event.key === 'ArrowLeft') next = Math.max(min, value - step);
+        else if (event.key === 'Home') next = min;
+        else if (event.key === 'End') next = max;
+        else return;
+        event.preventDefault();
+        this.setState({ dialogPosition: next });
+        void this.sendPosition(data.positionId, next);
     }
 
     renderDialog(data, palette, ids) {
@@ -241,9 +330,9 @@ export default class ShutterWidget extends window.visRxWidget {
         const { upId, stopId, downId } = ids;
         const valueId = actualId || positionId;
         const stateValue = valueId ? this.state.values?.[`${valueId}.val`] : undefined;
-        const rawValue = stateValue === undefined || stateValue === null || stateValue === ''
+        const rawValue = this.state.dialogPosition ?? (stateValue === undefined || stateValue === null || stateValue === ''
             ? NaN
-            : Number(stateValue);
+            : Number(stateValue));
         const min = Number.isFinite(Number(data.min)) ? Number(data.min) : 0;
         const max = Number.isFinite(Number(data.max)) && Number(data.max) !== min ? Number(data.max) : 100;
         const inverted = data.inverted === true || data.inverted === 'true';
@@ -308,12 +397,30 @@ export default class ShutterWidget extends window.visRxWidget {
             }, '×')),
         React.createElement('div', {
             className: 'shutter-dialog__blind',
-            role: 'img',
-            'aria-label': openPercent === null
+        },
+        React.createElement('div', {
+            className: 'shutter-dialog__window',
+            role: 'slider',
+            tabIndex: positionId && !this.props.editMode ? 0 : -1,
+            'aria-label': ShutterWidget.t('shutter_position_control'),
+            'aria-valuemin': min,
+            'aria-valuemax': max,
+            'aria-valuenow': Number.isFinite(rawValue) ? rawValue : undefined,
+            'aria-valuetext': openPercent === null
                 ? ShutterWidget.t('shutter_position_unknown')
                 : `${openPercent}% ${ShutterWidget.t('shutter_open')}`,
+            'aria-disabled': !positionId || this.props.editMode,
+            onPointerDown: event => this.handlePositionPointerDown(event, data),
+            onPointerMove: event => this.handlePositionPointerMove(event, data),
+            onPointerUp: event => this.handlePositionPointerUp(event, data),
+            onPointerCancel: event => {
+                if (this.positionPointerId === event.pointerId) {
+                    this.positionPointerId = null;
+                    this.setState({ dialogPosition: null });
+                }
+            },
+            onKeyDown: event => this.handlePositionKeyDown(event, data),
         },
-        React.createElement('div', { className: 'shutter-dialog__window' },
             React.createElement('div', {
                 className: 'shutter-dialog__curtain',
                 style: { height: `${closedPercent}%` },
@@ -363,6 +470,16 @@ export default class ShutterWidget extends window.visRxWidget {
         }, React.createElement('path', { d: points })));
         return React.createElement('div', {
             className: 'shutter-control',
+            onPointerDown: event => {
+                if (event.target.closest?.('button, .shutter-dialog')) return;
+                this.beginPress(event, null, Math.min(10000, Math.max(200, Number(longPressMs) || 700)));
+            },
+            onPointerUp: event => {
+                if (!event.target.closest?.('button, .shutter-dialog')) this.endPress(event);
+            },
+            onPointerCancel: event => {
+                if (!event.target.closest?.('button, .shutter-dialog')) this.cancelPress(event);
+            },
             style: {
                 '--shutter-paper': palette?.background?.paper || '#fff',
                 '--shutter-text': palette?.text?.secondary || '#555',
