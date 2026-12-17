@@ -25,26 +25,27 @@ const styles = `
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.shutter-control__actions { display: flex; flex: 1; min-height: 0; gap: 8px; }
+.shutter-control__actions { display: flex; flex: 1; min-height: 0; gap: 6px; align-items: flex-start; }
 .shutter-control__button {
     display: flex;
     flex: 1;
     min-width: 0;
+    height: 30px;
     align-items: center;
     justify-content: center;
     padding: 0;
-    border: 1px solid var(--shutter-divider);
-    border-radius: 10px;
-    color: var(--shutter-accent);
-    background: transparent;
+    border: none;
+    border-radius: 9px;
+    color: var(--shutter-text);
+    background: rgba(128, 128, 128, 0.07);
+    background: color-mix(in srgb, var(--shutter-text-primary) 7%, transparent);
     cursor: pointer;
-    transition: background 150ms ease, transform 150ms ease;
+    transition: opacity 150ms ease, transform 100ms ease;
 }
-.shutter-control__button:hover:not(:disabled) { background: rgba(128, 128, 128, 0.12); }
-.shutter-control__button:active:not(:disabled) { transform: translateY(1px); }
+.shutter-control__button:active:not(:disabled) { transform: scale(0.94); }
 .shutter-control__button:focus-visible { outline: 2px solid var(--shutter-accent); outline-offset: -3px; }
 .shutter-control__button:disabled { opacity: 0.4; cursor: default; }
-.shutter-control__icon { width: 24px; height: 24px; max-width: 65%; max-height: 65%; }
+.shutter-control__icon { width: 20px; height: 20px; max-width: 65%; max-height: 65%; }
 @media (prefers-reduced-motion: reduce) { .shutter-control__button { transition: none; } }
 `;
 
@@ -64,6 +65,7 @@ export default class ShutterWidget extends window.visRxWidget {
                     { name: 'titleWidth', type: 'dimension', label: 'shutter_title_width' },
                     { name: 'titleHeight', type: 'dimension', label: 'shutter_title_height' },
                     { name: 'upId', type: 'id', label: 'shutter_up_id', noInit: true, noSubscribe: true },
+                    { name: 'stopId', type: 'id', label: 'shutter_stop_id', noInit: true, noSubscribe: true },
                     { name: 'downId', type: 'id', label: 'shutter_down_id', noInit: true, noSubscribe: true },
                 ],
             }],
@@ -85,7 +87,7 @@ export default class ShutterWidget extends window.visRxWidget {
 
     renderWidgetBody(props) {
         super.renderWidgetBody(props);
-        const { upId, downId, widgetTitle, titleWidth, titleHeight } = this.state.rxData || {};
+        const { upId, stopId, downId, widgetTitle, titleWidth, titleHeight } = this.state.rxData || {};
         const palette = this.props.context.theme?.palette;
         const button = (id, label, points) => React.createElement('button', {
             type: 'button',
@@ -109,6 +111,7 @@ export default class ShutterWidget extends window.visRxWidget {
             style: {
                 '--shutter-paper': palette?.background?.paper || '#fff',
                 '--shutter-text': palette?.text?.secondary || '#555',
+                '--shutter-text-primary': palette?.text?.primary || '#222',
                 '--shutter-divider': palette?.divider || 'rgba(0, 0, 0, 0.12)',
                 '--shutter-accent': palette?.primary?.main || '#1976d2',
                 '--shutter-shadow': palette?.mode === 'dark'
@@ -124,6 +127,7 @@ export default class ShutterWidget extends window.visRxWidget {
             }, widgetTitle || ShutterWidget.t('shutter_set')),
             React.createElement('div', { className: 'shutter-control__actions' },
                 button(upId, 'shutter_up', 'M12 19V5 M6 11l6-6 6 6'),
+                button(stopId, 'shutter_stop', 'M5 5h14v14H5z'),
                 button(downId, 'shutter_down', 'M12 5v14 M6 13l6 6 6-6')));
     }
 }
