@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 
 const styles = `
 .shutter-control {
@@ -46,10 +47,91 @@ const styles = `
 .shutter-control__button:focus-visible { outline: 2px solid var(--shutter-accent); outline-offset: -3px; }
 .shutter-control__button:disabled { opacity: 0.4; cursor: default; }
 .shutter-control__icon { width: 20px; height: 20px; max-width: 65%; max-height: 65%; }
+.shutter-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    box-sizing: border-box;
+    background: rgba(0, 0, 0, 0.48);
+}
+.shutter-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-sizing: border-box;
+    padding: 20px;
+    border: 1px solid var(--shutter-divider);
+    border-radius: 14px;
+    background: var(--shutter-paper);
+    color: var(--shutter-text-primary);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28);
+    overflow: auto;
+}
+.shutter-dialog__header { display: flex; align-items: center; gap: 12px; }
+.shutter-dialog__title { flex: 1; min-width: 0; font-size: 18px; font-weight: 500; overflow-wrap: anywhere; }
+.shutter-dialog__close {
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--shutter-text-primary) 7%, transparent);
+    color: var(--shutter-text);
+    font: inherit;
+    font-size: 22px;
+    cursor: pointer;
+}
+.shutter-dialog__blind { display: flex; flex: 1; min-height: 0; gap: 12px; }
+.shutter-dialog__window {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--shutter-divider);
+    border-radius: 8px;
+    background: var(--shutter-window);
+}
+.shutter-dialog__curtain {
+    position: absolute;
+    inset: 0 0 auto;
+    background: repeating-linear-gradient(to bottom, transparent 0, transparent 4.5px, var(--shutter-slat) 4.5px, var(--shutter-slat) 6px);
+    transition: height 350ms ease;
+}
+.shutter-dialog__edge {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--shutter-accent);
+    box-shadow: 0 0 5px color-mix(in srgb, var(--shutter-accent) 45%, transparent);
+    transition: top 350ms ease;
+}
+.shutter-dialog__value {
+    position: absolute;
+    inset: auto 0 10px;
+    display: flex;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--shutter-text-primary);
+}
+.shutter-dialog__buttons { display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.shutter-dialog__buttons .shutter-control__button { flex: 0 0 30px; width: 30px; }
 @media (prefers-reduced-motion: reduce) { .shutter-control__button { transition: none; } }
 `;
 
 export default class ShutterWidget extends window.visRxWidget {
+    constructor(props) {
+        super(props);
+        this.pressTimer = null;
+        this.longPressTriggered = false;
+        this.handleDialogKeyDown = this.handleDialogKeyDown.bind(this);
+    }
+
     static getWidgetInfo() {
         return {
             id: 'tplShutterUpDown',
@@ -64,9 +146,17 @@ export default class ShutterWidget extends window.visRxWidget {
                     { name: 'widgetTitle', type: 'text', label: 'shutter_title' },
                     { name: 'titleWidth', type: 'dimension', label: 'shutter_title_width' },
                     { name: 'titleHeight', type: 'dimension', label: 'shutter_title_height' },
+                    { name: 'positionId', type: 'id', label: 'shutter_position_id', noInit: true },
+                    { name: 'actualId', type: 'id', label: 'shutter_actual_id', noInit: true },
                     { name: 'upId', type: 'id', label: 'shutter_up_id', noInit: true, noSubscribe: true },
                     { name: 'stopId', type: 'id', label: 'shutter_stop_id', noInit: true, noSubscribe: true },
                     { name: 'downId', type: 'id', label: 'shutter_down_id', noInit: true, noSubscribe: true },
+                    { name: 'min', type: 'number', label: 'shutter_min', default: 0 },
+                    { name: 'max', type: 'number', label: 'shutter_max', default: 100 },
+                    { name: 'inverted', type: 'checkbox', label: 'shutter_inverted' },
+                    { name: 'longPressMs', type: 'number', label: 'shutter_long_press', default: 700, min: 200, max: 10000, step: 100 },
+                    { name: 'dialogWidth', type: 'dimension', label: 'shutter_dialog_width', default: '560px' },
+                    { name: 'dialogHeight', type: 'dimension', label: 'shutter_dialog_height', default: '360px' },
                 ],
             }],
         };
@@ -85,9 +175,168 @@ export default class ShutterWidget extends window.visRxWidget {
         }
     }
 
+    componentDidMount() {
+        super.componentDidMount();
+        document.addEventListener('keydown', this.handleDialogKeyDown);
+    }
+
+    componentWillUnmount() {
+        this.clearPressTimer();
+        document.removeEventListener('keydown', this.handleDialogKeyDown);
+        super.componentWillUnmount();
+    }
+
+    clearPressTimer() {
+        if (this.pressTimer !== null) {
+            clearTimeout(this.pressTimer);
+            this.pressTimer = null;
+        }
+    }
+
+    handleDialogKeyDown(event) {
+        if (event.key === 'Escape' && this.state.dialogOpen) {
+            this.setState({ dialogOpen: false });
+        }
+    }
+
+    beginPress(event, id, duration) {
+        if (this.props.editMode) return;
+        event.stopPropagation();
+        if (event.button !== undefined && event.button !== 0) return;
+        this.clearPressTimer();
+        this.longPressTriggered = false;
+        this.triggerElement = event.currentTarget;
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        this.pressTimer = setTimeout(() => {
+            this.pressTimer = null;
+            this.longPressTriggered = true;
+            this.setState({ dialogOpen: true });
+        }, duration);
+        this.pendingCommand = id;
+    }
+
+    endPress(event) {
+        if (this.props.editMode) return;
+        event.stopPropagation();
+        const shouldSend = this.pressTimer !== null && !this.longPressTriggered;
+        this.clearPressTimer();
+        if (shouldSend) void this.sendCommand(this.pendingCommand);
+        this.pendingCommand = null;
+    }
+
+    cancelPress(event) {
+        if (this.props.editMode) return;
+        event.stopPropagation();
+        this.clearPressTimer();
+        this.pendingCommand = null;
+    }
+
+    closeDialog() {
+        this.setState({ dialogOpen: false }, () => this.triggerElement?.focus());
+    }
+
+    renderDialog(data, palette, ids) {
+        if (!this.state.dialogOpen || typeof document === 'undefined') return null;
+        const { positionId, actualId, widgetTitle, dialogWidth, dialogHeight } = data;
+        const { upId, stopId, downId } = ids;
+        const valueId = actualId || positionId;
+        const stateValue = valueId ? this.state.values?.[`${valueId}.val`] : undefined;
+        const rawValue = stateValue === undefined || stateValue === null || stateValue === ''
+            ? NaN
+            : Number(stateValue);
+        const min = Number.isFinite(Number(data.min)) ? Number(data.min) : 0;
+        const max = Number.isFinite(Number(data.max)) && Number(data.max) !== min ? Number(data.max) : 100;
+        const inverted = data.inverted === true || data.inverted === 'true';
+        const fraction = Number.isFinite(rawValue) ? Math.max(0, Math.min(1, (rawValue - min) / (max - min))) : null;
+        const openPercent = fraction === null ? null : Math.round((inverted ? 1 - fraction : fraction) * 100);
+        const closedPercent = openPercent === null ? 0 : 100 - openPercent;
+        const dialogButton = (id, label, points) => React.createElement('button', {
+            type: 'button',
+            className: 'shutter-control__button',
+            'aria-label': ShutterWidget.t(label),
+            title: ShutterWidget.t(label),
+            disabled: !id,
+            onClick: () => void this.sendCommand(id),
+        }, React.createElement('svg', {
+            className: 'shutter-control__icon',
+            viewBox: '0 0 24 24',
+            fill: 'none',
+            stroke: 'currentColor',
+            strokeWidth: 2.2,
+            strokeLinecap: 'round',
+            strokeLinejoin: 'round',
+            'aria-hidden': true,
+        }, React.createElement('path', { d: points })));
+        return createPortal(React.createElement('div', {
+            className: 'shutter-dialog-backdrop',
+            role: 'presentation',
+            onMouseDown: event => {
+                if (event.target === event.currentTarget) this.closeDialog();
+            },
+            style: {
+                '--shutter-paper': palette?.background?.paper || '#fff',
+                '--shutter-text': palette?.text?.secondary || '#555',
+                '--shutter-text-primary': palette?.text?.primary || '#222',
+                '--shutter-divider': palette?.divider || 'rgba(0, 0, 0, 0.12)',
+                '--shutter-accent': palette?.primary?.main || '#1976d2',
+                '--shutter-window': palette?.background?.default || '#f4f6f8',
+                '--shutter-slat': palette?.text?.disabled || 'rgba(0, 0, 0, 0.35)',
+                fontFamily: 'Roboto, Arial, sans-serif',
+            },
+        }, React.createElement('section', {
+            className: 'shutter-dialog',
+            role: 'dialog',
+            'aria-modal': true,
+            'aria-labelledby': 'shutter-dialog-title',
+            onMouseDown: event => event.stopPropagation(),
+            style: {
+                width: dialogWidth || '560px',
+                height: dialogHeight || '360px',
+                maxWidth: '100%',
+                maxHeight: '100%',
+            },
+        },
+        React.createElement('header', { className: 'shutter-dialog__header' },
+            React.createElement('div', { id: 'shutter-dialog-title', className: 'shutter-dialog__title' },
+                widgetTitle || ShutterWidget.t('shutter_set')),
+            React.createElement('button', {
+                type: 'button',
+                className: 'shutter-dialog__close',
+                'aria-label': ShutterWidget.t('shutter_close_dialog'),
+                autoFocus: true,
+                onClick: () => this.closeDialog(),
+            }, '×')),
+        React.createElement('div', {
+            className: 'shutter-dialog__blind',
+            role: 'img',
+            'aria-label': openPercent === null
+                ? ShutterWidget.t('shutter_position_unknown')
+                : `${openPercent}% ${ShutterWidget.t('shutter_open')}`,
+        },
+        React.createElement('div', { className: 'shutter-dialog__window' },
+            React.createElement('div', {
+                className: 'shutter-dialog__curtain',
+                style: { height: `${closedPercent}%` },
+            }),
+            React.createElement('div', {
+                className: 'shutter-dialog__edge',
+                style: { top: `calc(${closedPercent}% - 1px)` },
+            }),
+            React.createElement('div', { className: 'shutter-dialog__value' },
+                openPercent === null ? '--' : `${openPercent} %`)),
+        React.createElement('div', { className: 'shutter-dialog__buttons' },
+            dialogButton(upId, 'shutter_up', 'M12 19V5 M6 11l6-6 6 6'),
+            dialogButton(stopId, 'shutter_stop', 'M5 5h14v14H5z'),
+            dialogButton(downId, 'shutter_down', 'M12 5v14 M6 13l6 6 6-6'))))), document.body);
+    }
+
     renderWidgetBody(props) {
         super.renderWidgetBody(props);
-        const { upId, stopId, downId, widgetTitle, titleWidth, titleHeight } = this.state.rxData || {};
+        const data = this.state.rxData || {};
+        const {
+            upId, stopId, downId, widgetTitle, titleWidth, titleHeight,
+            longPressMs, dialogWidth, dialogHeight,
+        } = data;
         const palette = this.props.context.theme?.palette;
         const button = (id, label, points) => React.createElement('button', {
             type: 'button',
@@ -95,7 +344,13 @@ export default class ShutterWidget extends window.visRxWidget {
             'aria-label': ShutterWidget.t(label),
             title: ShutterWidget.t(label),
             disabled: !id,
-            onClick: () => void this.sendCommand(id),
+            onPointerDown: event => this.beginPress(event, id, Math.min(10000, Math.max(200, Number(longPressMs) || 700))),
+            onPointerUp: event => this.endPress(event),
+            onPointerCancel: event => this.cancelPress(event),
+            onClick: event => {
+                event.stopPropagation();
+                if (event.detail === 0) void this.sendCommand(id);
+            },
         }, React.createElement('svg', {
             className: 'shutter-control__icon',
             viewBox: '0 0 24 24',
@@ -128,6 +383,7 @@ export default class ShutterWidget extends window.visRxWidget {
             React.createElement('div', { className: 'shutter-control__actions' },
                 button(upId, 'shutter_up', 'M12 19V5 M6 11l6-6 6 6'),
                 button(stopId, 'shutter_stop', 'M5 5h14v14H5z'),
-                button(downId, 'shutter_down', 'M12 5v14 M6 13l6 6 6-6')));
+                button(downId, 'shutter_down', 'M12 5v14 M6 13l6 6 6-6')),
+            this.renderDialog(data, palette, { upId, stopId, downId }));
     }
 }

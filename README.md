@@ -23,6 +23,14 @@ The states must accept a `true` command; this widget does not support devices
 that instead require a numeric position or a different command value. Check
 your shutter adapter's documentation and test the controls in runtime mode.
 
+Press and hold a configured button to open the shutter details. Set the hold
+time with **Long-press time (ms)** (700 ms by default). Configure the numeric
+**Position state** and/or **Position feedback state**, plus minimum,
+maximum, and inversion as needed, to show the blind position. The details
+window displays a slatted blind, position, and the up/stop/down controls; it
+does not include a position slider. Set the window size with **Details window
+width** and **Details window height**.
+
 Set **Name** to change the title; leaving it empty uses the translated default.
 **Name width** and **Name height** optionally adjust the title area (for example
 `120px` or `80%`). Resize the entire widget using the VIS 2 editor; in a
@@ -35,3 +43,11 @@ VIS-2-Editor beziehungsweise über die Rasterzellen des Abschnitts eingestellt.
 Für die Stopp-Kachel kann zusätzlich der Datenpunkt **Datenpunkt für Stopp**
 konfiguriert werden. Die Auf-, Stopp- und Ab-Schaltflächen orientieren sich am
 Design der Standard-Relativ-Kachel.
+Ein längerer Druck auf eine konfigurierte Schaltfläche öffnet das Detailfenster.
+Die Dauer wird über **Langdruckdauer (ms)** eingestellt (Standard: 700 ms).
+Für die Positionsanzeige können **Position** und/oder
+**Positionsrückmeldung** sowie Minimum, Maximum und eine umgekehrte Skala
+konfiguriert werden. Das Fenster zeigt den visualisierten Rollladen, die
+Position und die drei Bedienelemente – ohne Schieberegler. Breite und Höhe
+lassen sich über **Breite des Detailfensters** und **Höhe des Detailfensters**
+anpassen.
