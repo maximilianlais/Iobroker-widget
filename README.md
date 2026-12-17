@@ -1,6 +1,6 @@
 # VIS 2 shutter widget
 
-A VIS 2 widget with up and down arrow buttons for a shutter. Each button writes
+A VIS 2 widget with up, stop, and down buttons for a shutter. Each button writes
 `true` to its configured ioBroker command state.
 
 ## Installation
@@ -17,7 +17,8 @@ widget files are in `widgets/vis-2-widgets-shutter/`.
 
 Add **Shutter** from the **Shutter** widget set in the VIS 2 editor. Select the
 writable boolean **Up command state** and **Down command state** for your
-shutter. Each button is disabled until its corresponding state is configured.
+shutter, and optionally a **Stop command state**. Each button is disabled until
+its corresponding state is configured.
 The states must accept a `true` command; this widget does not support devices
 that instead require a numeric position or a different command value. Check
 your shutter adapter's documentation and test the controls in runtime mode.
@@ -31,3 +32,6 @@ Die Beschriftungen erscheinen auf Deutsch, wenn VIS 2 auf Deutsch eingestellt
 ist. Der **Name** und seine **Breite** und **Höhe** können in den
 Widget-Einstellungen angepasst werden. Die Größe des gesamten Widgets wird im
 VIS-2-Editor beziehungsweise über die Rasterzellen des Abschnitts eingestellt.
+Für die Stopp-Kachel kann zusätzlich der Datenpunkt **Datenpunkt für Stopp**
+konfiguriert werden. Die Auf-, Stopp- und Ab-Schaltflächen orientieren sich am
+Design der Standard-Relativ-Kachel.
