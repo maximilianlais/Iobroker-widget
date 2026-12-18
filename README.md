@@ -1,7 +1,8 @@
 # Rollladen-Widget für ioBroker VIS 2
 
-Das Widget stellt die Tasten **Auf** und **Ab** sowie eine Positionsanzeige
-als Prozentwert und Balken bereit. Ein kurzer Druck auf eine Taste sendet den
+Das Widget stellt die Tasten **Auf** und **Ab** sowie eine vertikale
+Positionsanzeige als Prozentwert und Füllstand bereit. Die Anzeige ist bei 0 %
+vollständig gefüllt und bei 100 % oben leer. Ein kurzer Druck auf eine Taste sendet den
 jeweiligen Befehl. Ein Langdruck auf das Widget öffnet ein Detailfenster mit
 einer Rollladen-Visualisierung, der Position und den Tasten **Auf**, **Stopp**
 und **Ab**. Die Visualisierung lässt sich antippen oder ziehen, um eine

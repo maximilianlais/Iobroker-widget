@@ -65,9 +65,15 @@ const styles = `
 }
 .shutter-control__position-fill {
     position: absolute;
-    inset: 0 auto 0 0;
+    inset: 0 0 auto;
     background: var(--shutter-accent);
     opacity: 0.2;
+}
+.shutter-control__position-edge {
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: var(--shutter-accent);
 }
 .shutter-control__position-value { position: relative; }
 .shutter-dialog-backdrop {
@@ -549,7 +555,11 @@ export default class ShutterWidget extends window.visRxWidget {
                 },
                 openPercent === null ? null : React.createElement('div', {
                     className: 'shutter-control__position-fill',
-                    style: { width: `${openPercent}%` },
+                    style: { height: `${100 - openPercent}%` },
+                }),
+                openPercent === null ? null : React.createElement('div', {
+                    className: 'shutter-control__position-edge',
+                    style: { top: `${100 - openPercent}%` },
                 }),
                 React.createElement('span', { className: 'shutter-control__position-value' },
                     openPercent === null ? '--' : `${openPercent} %`)),
