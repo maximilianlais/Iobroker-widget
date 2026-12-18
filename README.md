@@ -1,94 +1,53 @@
-# Rollladen-Widget für ioBroker VIS 2
+# VIS 2 shutter widget
 
-Das Widget stellt die Kacheln **Auf**, **Stopp** und **Ab** bereit. Ein kurzer
-Druck sendet den jeweiligen Befehl. Hältst du eine konfigurierte Kachel länger
-gedrückt, öffnet sich ein Detailfenster mit einer Rollladen-Visualisierung, der
-Position und denselben Bedienelementen – ohne Schieberegler.
+A VIS 2 widget with up, stop, and down buttons for a shutter. Each button writes
+`true` to its configured ioBroker command state.
 
-## 1. Voraussetzungen
+## Installation
 
-- ioBroker VIS 2 ab Version 2.20
-- Für den lokalen Build: Node.js ab Version 22.19
-- Für die Auf-, Stopp- und Ab-Befehle: Datenpunkte, die den Wert `true`
-  akzeptieren
-- Für die Positionsanzeige: ein numerischer Positions- oder
-  Rückmeldedatenpunkt
+Requires ioBroker VIS 2 version 2.20 or newer and Node.js 22.19 or newer.
+Install this repository as a custom adapter from GitHub in ioBroker Admin.
+The adapter builds the widget during installation; restart VIS 2 and reload
+the editor after installation.
 
-Prüfe in der Dokumentation deines Rollladen-Adapters, welche Datenpunkte für
-die Befehle und die Position vorgesehen sind.
+For local development, run `npm install` and `npm run build`. The generated
+widget files are in `widgets/vis-2-widgets-shutter/`.
 
-## 2. Widget in ioBroker installieren
+## Configuration
 
-1. Öffne **ioBroker Admin** und gehe zu **Adapter**.
-2. Öffne die Installation eines benutzerdefinierten Adapters über eine
-   GitHub-URL.
-3. Gib `https://github.com/maximilianlais/Iobroker-widget` ein und installiere
-   den Adapter.
-4. Starte VIS 2 neu und lade den VIS-2-Editor erneut.
-5. Öffne eine VIS-2-Ansicht und füge aus dem Widget-Set **Shutter** das Widget
-   **Shutter** hinzu.
+Add **Shutter** from the **Shutter** widget set in the VIS 2 editor. Select the
+writable boolean **Up command state** and **Down command state** for your
+shutter, and optionally a **Stop command state**. Each button is disabled until
+its corresponding state is configured.
+The states must accept a `true` command; this widget does not support devices
+that instead require a numeric position or a different command value. Check
+your shutter adapter's documentation and test the controls in runtime mode.
 
-Beim Installieren wird das Widget gebaut und als VIS-2-Widget-Set bereitgestellt.
+Press and hold a configured button to open the shutter details. Set the hold
+time with **Long-press time (ms)** (700 ms by default). Configure the numeric
+**Position state** and/or **Position feedback state**, plus minimum,
+maximum, and inversion as needed, to show the blind position. The details
+window displays a slatted blind, position, and the up/stop/down controls; it
+does not include a position slider. Set the window size with **Details window
+width** and **Details window height**.
 
-## 3. Widget und Datenpunkte konfigurieren
+Set **Name** to change the title; leaving it empty uses the translated default.
+**Name width** and **Name height** optionally adjust the title area (for example
+`120px` or `80%`). Resize the entire widget using the VIS 2 editor; in a
+section, its size follows the section's grid cells.
 
-Wähle das Widget im Editor aus und öffne seine Einstellungen:
-
-| Einstellung | Zweck |
-| --- | --- |
-| **Name** | Eigener Titel. Ist das Feld leer, erscheint der übersetzte Standardname. |
-| **Breite des Namens**, **Höhe des Namens** | Optionale Maße des Titelbereichs, zum Beispiel `120px` oder `80%`. |
-| **Datenpunkt für Auf** | Schreibbarer Befehlsdatenpunkt zum Öffnen. |
-| **Datenpunkt für Stopp** | Optionaler schreibbarer Befehlsdatenpunkt zum Anhalten. |
-| **Datenpunkt für Ab** | Schreibbarer Befehlsdatenpunkt zum Schließen. |
-| **Datenpunkt für Position** | Numerischer Positionswert, der im Detailfenster angezeigt wird. |
-| **Datenpunkt für Positionsrückmeldung** | Optionaler Messwert des Rollladens. Wenn gesetzt, wird dieser für die Anzeige statt des Positionsdatenpunkts verwendet. |
-| **Minimale Position**, **Maximale Position** | Wertebereich des numerischen Positionsdatenpunkts. Standard: 0 bis 100. |
-| **Positionsskala umkehren** | Aktivieren, wenn die Zahlenrichtung deines Geräts umgekehrt ist. |
-| **Langdruckdauer (ms)** | Wie lange eine Kachel gedrückt werden muss, um die Details zu öffnen. Standard: 700 ms. |
-| **Breite des Detailfensters**, **Höhe des Detailfensters** | Maße des Detailfensters, zum Beispiel `560px` oder `80%`. |
-
-Die drei Befehlstasten sind deaktiviert, solange ihr jeweiliger Datenpunkt fehlt.
-Die Befehle senden `true`. Das Widget wandelt die Auf-/Stopp-/Ab-Befehle nicht in
-Positionswerte um; Geräte mit anderen Befehlsformaten benötigen passende
-Datenpunkte oder eine Adapter-Konfiguration.
-
-Die Positionsanzeige erwartet einen Zahlenwert innerhalb des konfigurierten
-Bereichs. Ohne Positions- oder Rückmeldedatenpunkt wird im Detailfenster `--`
-angezeigt. Das Detailfenster enthält bewusst keinen Schieberegler.
-
-## 4. Bedienung testen
-
-1. Speichere die VIS-2-Ansicht und öffne sie im Laufzeitmodus.
-2. Tippe kurz auf **Auf**, **Stopp** oder **Ab** und prüfe, ob der passende
-   Befehl ausgelöst wird.
-3. Halte eine konfigurierte Taste länger als die eingestellte Dauer gedrückt.
-   Das Detailfenster sollte erscheinen, ohne dabei den kurzen Befehl auszulösen.
-4. Prüfe, ob Lamellenbild und Prozentwert der Position deines Rollladens
-   entsprechen. Korrigiere bei Bedarf Minimum, Maximum oder die umgekehrte
-   Skala.
-5. Schließe das Fenster mit **×**, durch Drücken von **Escape** oder durch einen
-   Klick auf den abgedunkelten Hintergrund.
-
-Teste die Bedienung zunächst mit einem unkritischen Rollladen und stelle sicher,
-dass die ausgewählten Datenpunkte tatsächlich die gewünschten Befehle ausführen.
-
-## Lokale Entwicklung
-
-Im Verzeichnis des Repositorys:
-
-```sh
-npm ci
-npm run build
-```
-
-`npm ci` installiert die festgelegten Abhängigkeiten; das Paket baut das Widget
-beim Installieren automatisch. `npm run build` startet den Build erneut. Die
-generierten Dateien liegen unter
-`widgets/vis-2-widgets-shutter/` und werden nicht eingecheckt.
-
-Der Haupteinstieg des Widgets ist
-[`src/ShutterWidget.js`](src/ShutterWidget.js). Dort befinden sich
-Widget-Einstellungen, Druck-/Langdruckbehandlung und Detailfenster.
-[`src/translations.js`](src/translations.js) enthält die deutschen und
-englischen Beschriftungen.
+Die Beschriftungen erscheinen auf Deutsch, wenn VIS 2 auf Deutsch eingestellt
+ist. Der **Name** und seine **Breite** und **Höhe** können in den
+Widget-Einstellungen angepasst werden. Die Größe des gesamten Widgets wird im
+VIS-2-Editor beziehungsweise über die Rasterzellen des Abschnitts eingestellt.
+Für die Stopp-Kachel kann zusätzlich der Datenpunkt **Datenpunkt für Stopp**
+konfiguriert werden. Die Auf-, Stopp- und Ab-Schaltflächen orientieren sich am
+Design der Standard-Relativ-Kachel.
+Ein längerer Druck auf eine konfigurierte Schaltfläche öffnet das Detailfenster.
+Die Dauer wird über **Langdruckdauer (ms)** eingestellt (Standard: 700 ms).
+Für die Positionsanzeige können **Position** und/oder
+**Positionsrückmeldung** sowie Minimum, Maximum und eine umgekehrte Skala
+konfiguriert werden. Das Fenster zeigt den visualisierten Rollladen, die
+Position und die drei Bedienelemente – ohne Schieberegler. Breite und Höhe
+lassen sich über **Breite des Detailfensters** und **Höhe des Detailfensters**
+anpassen.
