@@ -16,15 +16,7 @@ const styles = `
     box-shadow: var(--shutter-shadow);
     font-family: Roboto, Arial, sans-serif;
 }
-.shutter-control__title {
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 20px;
-    max-width: 100%;
-    min-height: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
+.shutter-control__title { font-size: 14px; font-weight: 500; line-height: 20px; }
 .shutter-control__actions { display: flex; flex: 1; min-height: 0; gap: 8px; }
 .shutter-control__button {
     display: flex;
@@ -60,9 +52,6 @@ export default class ShutterWidget extends window.visRxWidget {
             visAttrs: [{
                 name: 'common',
                 fields: [
-                    { name: 'widgetTitle', type: 'text', label: 'shutter_title' },
-                    { name: 'titleWidth', type: 'dimension', label: 'shutter_title_width' },
-                    { name: 'titleHeight', type: 'dimension', label: 'shutter_title_height' },
                     { name: 'upId', type: 'id', label: 'shutter_up_id', noInit: true, noSubscribe: true },
                     { name: 'downId', type: 'id', label: 'shutter_down_id', noInit: true, noSubscribe: true },
                 ],
@@ -85,7 +74,7 @@ export default class ShutterWidget extends window.visRxWidget {
 
     renderWidgetBody(props) {
         super.renderWidgetBody(props);
-        const { upId, downId, widgetTitle, titleWidth, titleHeight } = this.state.rxData || {};
+        const { upId, downId } = this.state.rxData || {};
         const palette = this.props.context.theme?.palette;
         const button = (id, label, points) => React.createElement('button', {
             type: 'button',
@@ -117,11 +106,7 @@ export default class ShutterWidget extends window.visRxWidget {
             },
         },
             React.createElement('style', null, styles),
-            React.createElement('div', {
-                className: 'shutter-control__title',
-                style: { width: titleWidth || undefined, height: titleHeight || undefined },
-                title: widgetTitle || ShutterWidget.t('shutter_set'),
-            }, widgetTitle || ShutterWidget.t('shutter_set')),
+            React.createElement('div', { className: 'shutter-control__title' }, ShutterWidget.t('shutter_set')),
             React.createElement('div', { className: 'shutter-control__actions' },
                 button(upId, 'shutter_up', 'M12 19V5 M6 11l6-6 6 6'),
                 button(downId, 'shutter_down', 'M12 5v14 M6 13l6 6 6-6')));
