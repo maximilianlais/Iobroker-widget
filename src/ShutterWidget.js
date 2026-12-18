@@ -20,7 +20,7 @@ const styles = `
 .shutter-control__title {
     font-size: 14px;
     font-weight: 500;
-    line-height: 20px;
+    line-height: 1.4;
     max-width: 100%;
     min-height: 0;
     overflow: hidden;
@@ -47,6 +47,29 @@ const styles = `
 .shutter-control__button:focus-visible { outline: 2px solid var(--shutter-accent); outline-offset: -3px; }
 .shutter-control__button:disabled { opacity: 0.4; cursor: default; }
 .shutter-control__icon { width: 20px; height: 20px; max-width: 65%; max-height: 65%; }
+.shutter-control__position {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1px solid var(--shutter-divider);
+    border-radius: 9px;
+    box-sizing: border-box;
+    background: var(--shutter-paper);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+.shutter-control__position-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--shutter-accent);
+    opacity: 0.2;
+}
+.shutter-control__position-value { position: relative; }
 .shutter-dialog-backdrop {
     position: fixed;
     inset: 0;
@@ -150,6 +173,13 @@ export default class ShutterWidget extends window.visRxWidget {
                     { name: 'widgetTitle', type: 'text', label: 'shutter_title' },
                     { name: 'titleWidth', type: 'dimension', label: 'shutter_title_width' },
                     { name: 'titleHeight', type: 'dimension', label: 'shutter_title_height' },
+                    { name: 'titleFontSize', type: 'dimension', label: 'shutter_title_font_size' },
+                    { name: 'upWidth', type: 'dimension', label: 'shutter_up_width' },
+                    { name: 'upHeight', type: 'dimension', label: 'shutter_up_height' },
+                    { name: 'downWidth', type: 'dimension', label: 'shutter_down_width' },
+                    { name: 'downHeight', type: 'dimension', label: 'shutter_down_height' },
+                    { name: 'positionWidth', type: 'dimension', label: 'shutter_position_width' },
+                    { name: 'positionHeight', type: 'dimension', label: 'shutter_position_height' },
                     { name: 'positionId', type: 'id', label: 'shutter_position_id', noInit: true },
                     { name: 'actualId', type: 'id', label: 'shutter_actual_id', noInit: true },
                     { name: 'upId', type: 'id', label: 'shutter_up_id', noInit: true, noSubscribe: true },
@@ -324,6 +354,15 @@ export default class ShutterWidget extends window.visRxWidget {
         void this.sendPosition(data.positionId, next);
     }
 
+    getOpenPercent(data, value) {
+        const min = Number.isFinite(Number(data.min)) ? Number(data.min) : 0;
+        const max = Number.isFinite(Number(data.max)) && Number(data.max) !== min ? Number(data.max) : 100;
+        if (value === undefined || value === null || value === '' || !Number.isFinite(Number(value))) return null;
+        const fraction = Math.max(0, Math.min(1, (Number(value) - min) / (max - min)));
+        const inverted = data.inverted === true || data.inverted === 'true';
+        return Math.round((inverted ? 1 - fraction : fraction) * 100);
+    }
+
     renderDialog(data, palette, ids) {
         if (!this.state.dialogOpen || typeof document === 'undefined') return null;
         const { positionId, actualId, widgetTitle, dialogWidth, dialogHeight } = data;
@@ -335,9 +374,7 @@ export default class ShutterWidget extends window.visRxWidget {
             : Number(stateValue));
         const min = Number.isFinite(Number(data.min)) ? Number(data.min) : 0;
         const max = Number.isFinite(Number(data.max)) && Number(data.max) !== min ? Number(data.max) : 100;
-        const inverted = data.inverted === true || data.inverted === 'true';
-        const fraction = Number.isFinite(rawValue) ? Math.max(0, Math.min(1, (rawValue - min) / (max - min))) : null;
-        const openPercent = fraction === null ? null : Math.round((inverted ? 1 - fraction : fraction) * 100);
+        const openPercent = this.getOpenPercent(data, rawValue);
         const closedPercent = openPercent === null ? 0 : 100 - openPercent;
         const dialogButton = (id, label, points) => React.createElement('button', {
             type: 'button',
@@ -442,12 +479,15 @@ export default class ShutterWidget extends window.visRxWidget {
         const data = this.state.rxData || {};
         const {
             upId, stopId, downId, widgetTitle, titleWidth, titleHeight,
-            longPressMs, dialogWidth, dialogHeight,
+            titleFontSize, upWidth, upHeight, downWidth, downHeight, positionWidth, positionHeight, longPressMs,
         } = data;
         const palette = this.props.context.theme?.palette;
-        const button = (id, label, points) => React.createElement('button', {
+        const valueId = data.actualId || data.positionId;
+        const openPercent = this.getOpenPercent(data, valueId ? this.state.values?.[`${valueId}.val`] : undefined);
+        const button = (id, label, points, width, height) => React.createElement('button', {
             type: 'button',
             className: 'shutter-control__button',
+            style: { flex: width ? `0 0 ${width}` : undefined, height: height || undefined },
             'aria-label': ShutterWidget.t(label),
             title: ShutterWidget.t(label),
             disabled: !id,
@@ -494,13 +534,26 @@ export default class ShutterWidget extends window.visRxWidget {
             React.createElement('style', null, styles),
             React.createElement('div', {
                 className: 'shutter-control__title',
-                style: { width: titleWidth || undefined, height: titleHeight || undefined },
+                style: { width: titleWidth || undefined, height: titleHeight || undefined, fontSize: titleFontSize || undefined },
                 title: widgetTitle || ShutterWidget.t('shutter_set'),
             }, widgetTitle || ShutterWidget.t('shutter_set')),
             React.createElement('div', { className: 'shutter-control__actions' },
-                button(upId, 'shutter_up', 'M12 19V5 M6 11l6-6 6 6'),
-                button(stopId, 'shutter_stop', 'M5 5h14v14H5z'),
-                button(downId, 'shutter_down', 'M12 5v14 M6 13l6 6 6-6')),
+                button(upId, 'shutter_up', 'M12 19V5 M6 11l6-6 6 6', upWidth, upHeight),
+                React.createElement('div', {
+                    className: 'shutter-control__position',
+                    role: 'img',
+                    'aria-label': openPercent === null
+                        ? ShutterWidget.t('shutter_position_unknown')
+                        : `${openPercent}% ${ShutterWidget.t('shutter_open')}`,
+                    style: { flex: positionWidth ? `0 0 ${positionWidth}` : undefined, height: positionHeight || undefined },
+                },
+                openPercent === null ? null : React.createElement('div', {
+                    className: 'shutter-control__position-fill',
+                    style: { width: `${openPercent}%` },
+                }),
+                React.createElement('span', { className: 'shutter-control__position-value' },
+                    openPercent === null ? '--' : `${openPercent} %`)),
+                button(downId, 'shutter_down', 'M12 5v14 M6 13l6 6 6-6', downWidth, downHeight)),
             this.renderDialog(data, palette, { upId, stopId, downId }));
     }
 }
