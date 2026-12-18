@@ -37,7 +37,8 @@ test('widget sizes the controls independently and shows feedback instead of a st
     const position = elements.find(element => element.props?.className === 'shutter-control__position');
     assert.equal(position.props['aria-label'], '65% shutter_open');
     assert.deepEqual(position.props.style, { flex: '0 0 80px', height: '35px' });
-    assert.equal(elements.find(element => element.props?.className === 'shutter-control__position-fill').props.style.width, '65%');
+    assert.equal(elements.find(element => element.props?.className === 'shutter-control__position-fill').props.style.height, '35%');
+    assert.equal(elements.find(element => element.props?.className === 'shutter-control__position-edge').props.style.top, '35%');
     assert.equal(elements.find(element => element.props?.className === 'shutter-control__title').props.style.fontSize, '22px');
 });
 
@@ -47,6 +48,7 @@ test('position display honors scale and inversion and does not invent an unknown
     let elements = descendants(instance.renderWidgetBody({}));
     assert.equal(elements.find(element => element.props?.className === 'shutter-control__position').props['aria-label'], '75% shutter_open');
     assert.equal(instance.getOpenPercent(data, 100), 0);
+    assert.equal(instance.getOpenPercent(data, 10), 100);
     instance.state.values = {};
     elements = descendants(instance.renderWidgetBody({}));
     assert.equal(elements.find(element => element.props?.className === 'shutter-control__position').props['aria-label'], 'shutter_position_unknown');
