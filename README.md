@@ -1,9 +1,10 @@
 # Rollladen-Widget für ioBroker VIS 2
 
-Das Widget stellt die Kacheln **Auf**, **Stopp** und **Ab** bereit. Ein kurzer
-Druck sendet den jeweiligen Befehl. Ein Langdruck auf das Widget öffnet ein
-Detailfenster mit einer Rollladen-Visualisierung, der Position und denselben
-Bedienelementen. Die Visualisierung lässt sich antippen oder ziehen, um eine
+Das Widget stellt die Tasten **Auf** und **Ab** sowie eine Positionsanzeige
+als Prozentwert und Balken bereit. Ein kurzer Druck auf eine Taste sendet den
+jeweiligen Befehl. Ein Langdruck auf das Widget öffnet ein Detailfenster mit
+einer Rollladen-Visualisierung, der Position und den Tasten **Auf**, **Stopp**
+und **Ab**. Die Visualisierung lässt sich antippen oder ziehen, um eine
 Zielposition einzustellen – ein separater Schieberegler ist nicht nötig.
 
 ## 1. Voraussetzungen
@@ -39,6 +40,10 @@ Wähle das Widget im Editor aus und öffne seine Einstellungen:
 | --- | --- |
 | **Name** | Eigener Titel. Ist das Feld leer, erscheint der übersetzte Standardname. |
 | **Breite des Namens**, **Höhe des Namens** | Optionale Maße des Titelbereichs, zum Beispiel `120px` oder `80%`. |
+| **Schriftgröße des Namens** | Optionale Schriftgröße des Titels, zum Beispiel `18px`. |
+| **Breite der Auf-Taste**, **Höhe der Auf-Taste** | Optionale Maße der Auf-Taste auf dem Widget, zum Beispiel `60px` und `40px`. |
+| **Breite der Ab-Taste**, **Höhe der Ab-Taste** | Optionale Maße der Ab-Taste auf dem Widget, unabhängig von der Auf-Taste. |
+| **Breite der Positionsanzeige**, **Höhe der Positionsanzeige** | Optionale Maße der Anzeige auf dem Widget, zum Beispiel `80px` und `40px`. |
 | **Datenpunkt für Auf** | Schreibbarer Befehlsdatenpunkt zum Öffnen. |
 | **Datenpunkt für Stopp** | Optionaler schreibbarer Befehlsdatenpunkt zum Anhalten. |
 | **Datenpunkt für Ab** | Schreibbarer Befehlsdatenpunkt zum Schließen. |
@@ -54,8 +59,8 @@ Die Befehle senden `true`. Das Widget wandelt die Auf-/Stopp-/Ab-Befehle nicht i
 Positionswerte um; Geräte mit anderen Befehlsformaten benötigen passende
 Datenpunkte oder eine Adapter-Konfiguration.
 
-Die Positionsanzeige erwartet einen Zahlenwert innerhalb des konfigurierten
-Bereichs. Ohne Positions- oder Rückmeldedatenpunkt wird im Detailfenster `--`
+Die Positionsanzeige zeigt den Öffnungsgrad an und erwartet einen Zahlenwert
+innerhalb des konfigurierten Bereichs. Ohne gültigen Positions- oder Rückmeldewert wird `--`
 angezeigt. Eine Zielposition kann per Tippen/Ziehen auf der Visualisierung oder
 per Tastatur (Pfeiltasten, Pos1/Ende) eingestellt werden. Dafür muss ein
 schreibbarer **Datenpunkt für Position** konfiguriert sein; bei abweichender
@@ -64,8 +69,8 @@ Skalierung werden Minimum, Maximum und die umgekehrte Skala berücksichtigt.
 ## 4. Bedienung testen
 
 1. Speichere die VIS-2-Ansicht und öffne sie im Laufzeitmodus.
-2. Tippe kurz auf **Auf**, **Stopp** oder **Ab** und prüfe, ob der passende
-   Befehl ausgelöst wird.
+2. Tippe kurz auf **Auf** oder **Ab** und prüfe, ob der passende Befehl
+   ausgelöst wird. Prüfe **Stopp** im Detailfenster.
 3. Halte eine konfigurierte Taste länger als die eingestellte Dauer gedrückt.
    Das Detailfenster sollte erscheinen, ohne dabei den kurzen Befehl auszulösen.
 4. Prüfe, ob Lamellenbild und Prozentwert der Position deines Rollladens
