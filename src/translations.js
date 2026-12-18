@@ -20,7 +20,6 @@ export default {
         shutter_down: 'Close shutter',
         shutter_close_dialog: 'Close details',
         shutter_position_unknown: 'Shutter position unknown',
-        shutter_position_control: 'Set shutter position',
         shutter_open: 'open',
     },
     de: {
@@ -44,7 +43,6 @@ export default {
         shutter_down: 'Rollladen schließen',
         shutter_close_dialog: 'Details schließen',
         shutter_position_unknown: 'Rollladenposition unbekannt',
-        shutter_position_control: 'Rollladenposition einstellen',
         shutter_open: 'geöffnet',
     },
     prefix: false,

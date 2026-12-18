@@ -1,10 +1,9 @@
 # Rollladen-Widget für ioBroker VIS 2
 
 Das Widget stellt die Kacheln **Auf**, **Stopp** und **Ab** bereit. Ein kurzer
-Druck sendet den jeweiligen Befehl. Ein Langdruck auf das Widget öffnet ein
-Detailfenster mit einer Rollladen-Visualisierung, der Position und denselben
-Bedienelementen. Die Visualisierung lässt sich antippen oder ziehen, um eine
-Zielposition einzustellen – ein separater Schieberegler ist nicht nötig.
+Druck sendet den jeweiligen Befehl. Hältst du eine konfigurierte Kachel länger
+gedrückt, öffnet sich ein Detailfenster mit einer Rollladen-Visualisierung, der
+Position und denselben Bedienelementen – ohne Schieberegler.
 
 ## 1. Voraussetzungen
 
@@ -42,7 +41,7 @@ Wähle das Widget im Editor aus und öffne seine Einstellungen:
 | **Datenpunkt für Auf** | Schreibbarer Befehlsdatenpunkt zum Öffnen. |
 | **Datenpunkt für Stopp** | Optionaler schreibbarer Befehlsdatenpunkt zum Anhalten. |
 | **Datenpunkt für Ab** | Schreibbarer Befehlsdatenpunkt zum Schließen. |
-| **Datenpunkt für Position** | Schreibbarer numerischer Zielpositionswert. Tippen oder Ziehen auf die Rollladen-Visualisierung schreibt die gewünschte Position hierhin. |
+| **Datenpunkt für Position** | Numerischer Positionswert, der im Detailfenster angezeigt wird. |
 | **Datenpunkt für Positionsrückmeldung** | Optionaler Messwert des Rollladens. Wenn gesetzt, wird dieser für die Anzeige statt des Positionsdatenpunkts verwendet. |
 | **Minimale Position**, **Maximale Position** | Wertebereich des numerischen Positionsdatenpunkts. Standard: 0 bis 100. |
 | **Positionsskala umkehren** | Aktivieren, wenn die Zahlenrichtung deines Geräts umgekehrt ist. |
@@ -56,10 +55,7 @@ Datenpunkte oder eine Adapter-Konfiguration.
 
 Die Positionsanzeige erwartet einen Zahlenwert innerhalb des konfigurierten
 Bereichs. Ohne Positions- oder Rückmeldedatenpunkt wird im Detailfenster `--`
-angezeigt. Eine Zielposition kann per Tippen/Ziehen auf der Visualisierung oder
-per Tastatur (Pfeiltasten, Pos1/Ende) eingestellt werden. Dafür muss ein
-schreibbarer **Datenpunkt für Position** konfiguriert sein; bei abweichender
-Skalierung werden Minimum, Maximum und die umgekehrte Skala berücksichtigt.
+angezeigt. Das Detailfenster enthält bewusst keinen Schieberegler.
 
 ## 4. Bedienung testen
 
